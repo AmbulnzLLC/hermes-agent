@@ -1141,3 +1141,19 @@ async def test_file_consent_delete_failure_swallowed(
         "consent" in rec.getMessage().lower() and "delete" in rec.getMessage().lower()
         for rec in caplog.records
     )
+
+
+@pytest.mark.asyncio
+async def test_long_cron_output_is_delivered_whole_not_truncated(adapter):
+    """Without splits_long_messages, gateway.delivery cuts cron output to 4,000 chars
+    before send() ever sees it. The flag promises send() chunks; hold it to that."""
+    from gateway.delivery import MAX_PLATFORM_OUTPUT
+
+    assert type(adapter).splits_long_messages is True
+    report = "\n".join(f"{i}. item {'x' * 90}" for i in range(80))
+    assert len(report) > MAX_PLATFORM_OUTPUT
+    result = await adapter.send("19:chat@thread.v2", report)
+    assert result.success
+    sent = [c.args[1] for c in adapter._app.send.await_args_list]
+    assert len(sent) > 1
+    assert all(f"{i}. item" in "".join(sent) for i in (0, 79))
