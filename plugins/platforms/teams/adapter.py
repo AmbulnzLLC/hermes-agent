@@ -525,6 +525,7 @@ class TeamsAdapter(BasePlatformAdapter):
     serves_profile_prefix: bool = True
 
     MAX_MESSAGE_LENGTH = 28000  # Teams text message limit (~28 KB)
+    splits_long_messages = True  # send() chunks via truncate_message()
 
     # Bound _pending_uploads memory: drop oldest beyond this many entries
     # and sweep entries older than the TTL on every DM send. Without
